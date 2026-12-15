@@ -1,0 +1,32 @@
+name: Electronic Financial Economics research CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [bayesian_inflation, spectral_bayesian_inference, complete_computables, bayesian_hedge_fund_alpha, robust_financial_control, sinc_sandwich_estimation]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python modules/${{ matrix.module }}.py
+  integration-ablation:
+    needs: standalone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python experiments/ablation.py > research-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-report
+          path: research-report.json
