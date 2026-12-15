@@ -1,0 +1,31 @@
+name: Checkout diagnostics
+on:
+  push:
+    branches: [checkout-diagnostics]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: branch
+            ref: main
+          - mode: commit
+            ref: ${{ github.sha }}
+    name: Checkout (${{ matrix.mode }})
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Record actual commit
+        run: |
+          echo "Requested ref: ${{ matrix.ref }}"
+          git rev-parse HEAD
+          git status --short
