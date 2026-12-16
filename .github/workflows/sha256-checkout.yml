@@ -1,0 +1,45 @@
+name: SHA-256 checkout experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: [sha256-checkout-experiment]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect remote and fetch exact triggering revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.sha }}
+          TARGET_REF: ${{ github.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --version
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::${GIT_CONFIG_VALUE_0#AUTHORIZATION: basic }"
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          advertised=$(git ls-remote --exit-code "$remote" "$TARGET_REF")
+          printf '%s\n' "$advertised"
+          oid=$(printf '%s\n' "$advertised" | cut -f1)
+          test "$oid" = "$EXPECTED_SHA"
+          case "${#oid}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) echo "Unexpected object ID length"; exit 1 ;;
+          esac
+          git init --object-format="$format" source
+          cd source
+          git rev-parse --show-object-format
+          git fetch --no-tags --depth=1 "$remote" "$TARGET_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
+      - name: Verify source files
+        run: |
+          test -f source/experiments/ablation.py
+          test -f source/modules/complete_computables.py
