@@ -1,0 +1,1 @@
+{"case_id": "rale-v1:0", "case": {"case_id": "rale-v1:0", "rep": 0}, "result": {"fixed_mask": 9, "oracle_masks": [9, 9, 9], "inferred_masks": [1, 9, 9], "fixed_mse": 0.00399761949118349, "oracle_regime_mse": 0.00399761949118349, "inferred_regime_mse": 0.004015435510860482, "regime_accuracy": 0.7766666666666666}}
